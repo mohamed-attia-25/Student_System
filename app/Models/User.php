@@ -43,4 +43,10 @@ class User extends Authenticatable
     {
         return $this->teacher()->exists();
     }
+
+        public function isSuperAdmin(): bool
+    {
+        return $this->role === 'admin'
+            && strtolower($this->email) === strtolower((string) config('app.super_admin_email'));
+    }
 }

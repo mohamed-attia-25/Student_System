@@ -25,6 +25,14 @@ class ProfileUpdateRequest extends FormRequest
                 'email',
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
+
+                // إيميل السوبر أدمن ثابت
+                function ($attribute, $value, $fail) {
+                    $user = $this->user();
+                    if ($user->isSuperAdmin() && strtolower($value) !== strtolower($user->email)) {
+                        $fail('The main admin email cannot be changed.');
+                    }
+                },
             ],
         ];
     }

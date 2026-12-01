@@ -67,6 +67,19 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'Africa/Cairo'),
 
+        /*
+    |--------------------------------------------------------------------------
+    | Email SuberAdmin
+    |--------------------------------------------------------------------------
+    |
+    | 
+    |
+    |
+    |
+    */
+
+    'super_admin_email' => env('SUPER_ADMIN_EMAIL', 'mohamedattia2509@gmail.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
