@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\SpecializationController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\ParentController;
@@ -13,12 +16,12 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
-    return match(auth()->user()->role){
-        'admin' => view("admin.dashboard"),
-        'teacher' => view("teacher.dashboard"),
-        'student' => view("student.dashboard"),
-        'parent' => view("parent.dashboard"),
-        'default' => abort(403, "you don't allwed from go to this page"),
+    return match (auth()->user()->role) {
+        'admin'   => app(DashboardController::class)->adminDashboard(),
+        'teacher' => app(DashboardController::class)->teacherDashboard(),
+        'student' => app(DashboardController::class)->studentDashboard(),
+        'parent'  => app(DashboardController::class)->parentDashboard(),
+        default   => abort(403, "You are not allowed to go to this page"),
     };
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -28,12 +31,34 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::middleware(['auth', 'role:admin'])->group(function (){
+Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('subjects', SubjectController::class);
     Route::resource('teachers', TeacherController::class);
-    Route::resource('admins', AdminController::class);
+
+    // السوبر أدمن بس: إضافة / تعديل / حذف (لازم قبل الشو عشان /admins/create ما يتفهمش كـ id)
+    Route::middleware('super')->group(function () {
+        Route::resource('admins', AdminController::class)->except(['index', 'show']);
+    });
+    // أي أدمن: عرض بس
+    Route::resource('admins', AdminController::class)->only(['index', 'show']);
+
     Route::resource('parents', ParentController::class);
     Route::resource('students', StudentController::class);
+
+    Route::resource('departments', DepartmentController::class);
+
+    Route::get('departments/{department}/specializations/create', [SpecializationController::class, 'create'])
+        ->name('departments.specializations.create');
+    Route::post('departments/{department}/specializations', [SpecializationController::class, 'store'])
+        ->name('departments.specializations.store');
+
+    // تخصصات القسم: إضافة / تعديل / حذف (من صفحة show القسم)
+    Route::post('departments/{department}/specializations', [SpecializationController::class, 'store'])
+        ->name('departments.specializations.store');
+    Route::put('specializations/{specialization}', [SpecializationController::class, 'update'])
+        ->name('specializations.update');
+    Route::delete('specializations/{specialization}', [SpecializationController::class, 'destroy'])
+        ->name('specializations.destroy');
 });
 
 require __DIR__.'/auth.php';

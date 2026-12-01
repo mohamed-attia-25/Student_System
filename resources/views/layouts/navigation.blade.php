@@ -7,6 +7,7 @@
         ['Parents',  'parents.index',  'parents.*',  '👪'],
         ['Admins',   'admins.index',   'admins.*',   '🛡️'],
         ['Subjects', 'subjects.index', 'subjects.*', '📚'],
+        ['Departments', 'departments.index', 'departments.*', '🏷️'],
     ];
 
     $manageActive = collect($manageLinks)->contains(fn ($l) => request()->routeIs($l[2]));
