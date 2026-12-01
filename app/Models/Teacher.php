@@ -32,7 +32,7 @@ class Teacher extends Model
                 do {
                     $code = 'T-' . random_int(100000, 999999);
                 } while (static::where('teacher_code', $code)->exists());
-    
+
                 $teacher->teacher_code = $code;
             }
         });
@@ -41,5 +41,20 @@ class Teacher extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+
+
+
+    public const QUALIFICATIONS = ['Bachelor', 'Master', 'Doctorate'];
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function specialization(): BelongsTo
+    {
+        return $this->belongsTo(Specialization::class);
     }
 }
