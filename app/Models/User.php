@@ -49,4 +49,21 @@ class User extends Authenticatable
         return $this->role === 'admin'
             && strtolower($this->email) === strtolower((string) config('app.super_admin_email'));
     }
+
+        public function student(): HasOne
+    {
+        return $this->hasOne(Student::class);
+    }
+
+    public function guardian(): HasOne
+    {
+        return $this->hasOne(Guardian::class);
+    }
+
+    // الاسم الرباعي لو موجود، وإلا الاسم المختصر
+    public function getFullNameAttribute(): string
+    {
+        return collect([$this->first_name, $this->second_name, $this->third_name, $this->fourth_name])
+            ->filter()->implode(' ') ?: (string) $this->name;
+    }
 }
