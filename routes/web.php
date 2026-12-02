@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GuardianLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\SpecializationController;
@@ -42,6 +43,17 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // أي أدمن: عرض بس
     Route::resource('admins', AdminController::class)->only(['index', 'show']);
 
+    // بحث وربط الطلاب بأولياء الأمور
+    // (لازم قبل الـ resource عشان /search ما يتفهمش كـ id)
+    Route::get('students/search', [GuardianLinkController::class, 'searchStudents'])->name('students.search');
+    Route::get('parents/search', [GuardianLinkController::class, 'searchGuardians'])->name('parents.search');
+
+    Route::post('students/{student}/guardians', [GuardianLinkController::class, 'linkGuardians'])->name('students.guardians.store');
+    Route::patch('students/{student}/guardians/{guardian}/primary', [GuardianLinkController::class, 'setPrimary'])->name('students.guardians.primary');
+    Route::delete('students/{student}/guardians/{guardian}', [GuardianLinkController::class, 'unlink'])->name('students.guardians.destroy');
+
+    Route::post('parents/{guardian}/students', [GuardianLinkController::class, 'linkStudents'])->name('parents.students.store');
+
     Route::resource('parents', ParentController::class);
     Route::resource('students', StudentController::class);
 
@@ -49,8 +61,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get('departments/{department}/specializations/create', [SpecializationController::class, 'create'])
         ->name('departments.specializations.create');
-    Route::post('departments/{department}/specializations', [SpecializationController::class, 'store'])
-        ->name('departments.specializations.store');
 
     // تخصصات القسم: إضافة / تعديل / حذف (من صفحة show القسم)
     Route::post('departments/{department}/specializations', [SpecializationController::class, 'store'])
