@@ -1,4 +1,4 @@
-@props(['searchUrl', 'max' => 2, 'initial' => []])
+@props(['searchUrl', 'max' => 2, 'initial' => [], 'showPrimary' => true])
 @php
     // لو الفورم رجعت بخطأ، بنرجّع الاختيارات اللي كانت مختارة
     $restored = json_decode(old('guardians_snapshot', '[]'), true) ?: $initial;
@@ -37,11 +37,13 @@
                         </select>
                     </label>
 
-                    <label class="flex cursor-pointer items-center gap-1.5 text-xs text-gray-600">
-                        <input type="radio" class="h-3.5 w-3.5 text-indigo-600 focus:ring-indigo-500"
-                               :checked="primaryId === g.id" @change="primaryId = g.id">
-                        Primary contact
-                    </label>
+                    @if ($showPrimary)
+                        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-gray-600">
+                            <input type="radio" class="h-3.5 w-3.5 text-indigo-600 focus:ring-indigo-500"
+                                   :checked="primaryId === g.id" @change="primaryId = g.id">
+                            Primary contact
+                        </label>
+                    @endif
                 </div>
 
                 <input type="hidden" name="guardian_ids[]" :value="g.id">
@@ -49,7 +51,9 @@
         </template>
     </ul>
 
-    <input type="hidden" name="primary_guardian_id" :value="primaryId ?? ''">
+    @if ($showPrimary)
+        <input type="hidden" name="primary_guardian_id" :value="primaryId ?? ''">
+    @endif
     <input type="hidden" name="guardians_snapshot" :value="JSON.stringify(selected)">
 
     <!-- Search -->

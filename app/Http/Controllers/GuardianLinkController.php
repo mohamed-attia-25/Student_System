@@ -82,9 +82,19 @@ class GuardianLinkController extends Controller
             'guardian_ids'        => ['required', 'array', 'min:1', 'max:' . Student::MAX_GUARDIANS],
             'guardian_ids.*'      => ['integer', 'distinct', 'exists:parents,id'],
             'primary_guardian_id' => ['nullable', 'integer'],
+            'relationships'       => ['nullable', 'array'],
+            'relationships.*'     => ['nullable', Rule::in(self::RELATIONSHIPS)],
+        ],
+        [
+            'guardian_ids.required' => 'Search for a parent and select them from the list first.',
         ]);
 
-        $linker->linkMany($student, $data['guardian_ids'], $data['primary_guardian_id'] ?? null);
+        $linker->linkMany(
+            $student,
+            $data['guardian_ids'],
+            isset($data['primary_guardian_id']) ? (int) $data['primary_guardian_id'] : null,
+            $data['relationships'] ?? []
+        );
 
         return back()->with('success', 'Parent linked to the student.');
     }
