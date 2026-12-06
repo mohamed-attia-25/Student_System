@@ -38,11 +38,18 @@
                     </label>
 
                     @if ($showPrimary)
-                        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-gray-600">
-                            <input type="radio" class="h-3.5 w-3.5 text-indigo-600 focus:ring-indigo-500"
-                                   :checked="primaryId === g.id" @change="primaryId = g.id">
-                            Primary contact
-                        </label>
+                        <template x-if="selected.length > 1">
+                            <label class="flex cursor-pointer items-center gap-1.5 text-xs text-gray-600">
+                                <input type="radio" class="h-3.5 w-3.5 text-indigo-600 focus:ring-indigo-500"
+                                       :checked="primaryId === g.id" @change="primaryId = g.id">
+                                Primary contact
+                            </label>
+                        </template>
+                        <template x-if="selected.length === 1">
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium">
+                                Primary contact
+                            </span>
+                        </template>
                     @endif
                 </div>
 
