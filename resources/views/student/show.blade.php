@@ -49,7 +49,15 @@
     </x-slot>
 
     <div class="py-10">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+                <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
+             x-data="{
+                 unlinkOpen: false,
+                 unlinkUrl: '',
+                 unlinkName: '',
+                 unlinkIsPrimary: false,
+                 unlinkHasOther: false
+             }"
+             @keydown.escape.window="unlinkOpen = false">
 
             @if (session('success'))
                 <div x-data="{ show: true }" x-init="setTimeout(() => show = false, 5000)" x-show="show" x-transition
@@ -140,15 +148,15 @@
                                     </form>
                                 @endunless
 
-                                <form method="POST" action="{{ route('students.guardians.destroy', [$student, $g]) }}"
-                                      onsubmit="return confirm('Remove this parent from the student?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                            class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 transition">
-                                        Unlink
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        @click="unlinkUrl = '{{ route('students.guardians.destroy', [$student, $g]) }}';
+                                                unlinkName = @js($g->user->full_name);
+                                                unlinkIsPrimary = @js((bool) $g->pivot->is_primary);
+                                                unlinkHasOther = @js($student->guardians->count() > 1);
+                                                unlinkOpen = true"
+                                        class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 transition">
+                                    Unlink
+                                </button>
                             </div>
                         </div>
                     @empty
@@ -178,6 +186,50 @@
                         This student has the maximum number of parents. Unlink one to add another.
                     </p>
                 @endif
+            </div>
+
+            <!-- Unlink confirmation modal -->
+            <div x-show="unlinkOpen" x-cloak
+                 class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+
+                <div x-show="unlinkOpen" x-transition.opacity
+                     @click="unlinkOpen = false"
+                     class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm"></div>
+
+                <div x-show="unlinkOpen" x-transition
+                     class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                    <div class="flex items-start gap-4">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Unlink parent?</h3>
+                            <p class="mt-1 text-sm text-gray-500">
+                                <span class="font-semibold text-gray-700" x-text="unlinkName"></span>
+                                will no longer be linked to this student. Both accounts stay as they are.
+                            </p>
+                            <p class="mt-2 text-sm text-indigo-600" x-show="unlinkIsPrimary && unlinkHasOther" x-cloak>
+                                The other parent will become the primary contact.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form method="POST" :action="unlinkUrl" class="mt-6 flex justify-end gap-3">
+                        @csrf
+                        @method('DELETE')
+                        <button type="button" @click="unlinkOpen = false"
+                                class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 transition">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                                class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition">
+                            Yes, unlink
+                        </button>
+                    </form>
+                </div>
             </div>
 
         </div>
