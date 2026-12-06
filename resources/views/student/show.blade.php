@@ -174,7 +174,14 @@
 
                         <x-guardian-picker :search-url="route('parents.search', ['exclude_student' => $student->id])"
                                            :max="$remaining"
-                                           :show-primary="$student->guardians->isEmpty()" />
+                                           :show-primary="$student->guardians->isEmpty()"
+                                           :suggest-url="route('parents.suggest')"
+                                           :suggest-params="[
+                                               'second_name'     => $u->second_name,
+                                               'third_name'      => $u->third_name,
+                                               'fourth_name'     => $u->fourth_name,
+                                               'exclude_student' => $student->id,
+                                           ]" />
 
                         <button type="submit"
                                 class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">

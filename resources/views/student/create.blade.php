@@ -176,7 +176,9 @@
 
                     <div class="mt-6">
                         <x-guardian-picker :search-url="route('parents.search')"
-                                           :max="\App\Models\Student::MAX_GUARDIANS" />
+                                           :max="\App\Models\Student::MAX_GUARDIANS"
+                                           :suggest-url="route('parents.suggest')"
+                                           :watch-names="true" />
                     </div>
                 </div>
 
