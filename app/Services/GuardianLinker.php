@@ -37,6 +37,8 @@ class GuardianLinker
                 'created_at'   => now(),
                 'updated_at'   => now(),
             ]);
+
+            $guardian->syncAccountStatus();
         });
     }
 
@@ -105,6 +107,9 @@ class GuardianLinker
                         ->update(['is_primary' => true, 'updated_at' => now()]);
                 }
             }
+
+            // حساب ولي الأمر بيتحدد من حالة أبنائه اللي فضلوا
+            $guardian->refresh()->syncAccountStatus();
         });
     }
 

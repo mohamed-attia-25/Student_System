@@ -23,4 +23,23 @@ class Guardian extends Model
             ->withPivot(['is_primary', 'relationship'])
             ->withTimestamps();
     }
+
+        /**
+     * حساب ولي الأمر شغال لو أي واحد من أبنائه حسابه شغال.
+     * لو كل أبنائه متقفلين يتقفل. ولو ملوش أبناء نسيبه زي ما هو.
+     */
+    public function syncAccountStatus(): void
+    {
+        $children = $this->students()->with('user')->get();
+
+        if ($children->isEmpty()) {
+            return;
+        }
+
+        $active = $children->contains(fn ($s) => (bool) $s->user->is_active);
+
+        if ((bool) $this->user->is_active !== $active) {
+            $this->user->update(['is_active' => $active]);
+        }
+    }
 }

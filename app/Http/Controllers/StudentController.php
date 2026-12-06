@@ -216,6 +216,11 @@ class StudentController extends Controller
                 'address'           => $valid['address'] ?? null,
                 'notes'             => $valid['notes'] ?? null,
             ]);
+
+            // حسابات أولياء الأمور بتتبع حالة أبنائهم
+            foreach ($student->guardians()->with('user')->get() as $guardian) {
+                $guardian->syncAccountStatus();
+            }
         });
 
         session()->forget('students.edit.back');
