@@ -47,6 +47,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // (لازم قبل الـ resource عشان /search ما يتفهمش كـ id)
     Route::get('students/search', [GuardianLinkController::class, 'searchStudents'])->name('students.search');
     Route::get('parents/search', [GuardianLinkController::class, 'searchGuardians'])->name('parents.search');
+    Route::get('students/suggest', [GuardianLinkController::class, 'suggestStudents'])->name('students.suggest');
+    Route::get('parents/suggest', [GuardianLinkController::class, 'suggestGuardians'])->name('parents.suggest');
 
     Route::post('students/{student}/guardians', [GuardianLinkController::class, 'linkGuardians'])->name('students.guardians.store');
     Route::patch('students/{student}/guardians/{guardian}/primary', [GuardianLinkController::class, 'setPrimary'])->name('students.guardians.primary');

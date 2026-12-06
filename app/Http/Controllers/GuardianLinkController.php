@@ -144,4 +144,126 @@ class GuardianLinkController extends Controller
               ->orWhere('email', 'like', $like);
         };
     }
+
+        // ---------- التوصيات ----------
+
+    /** اقتراح أولياء أمور لطالب: من اسمه (اسم الأب والجد) ومن أولياء أمور إخوته */
+    public function suggestGuardians(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'second_name'     => ['required', 'string', 'max:50'],
+            'third_name'      => ['required', 'string', 'max:50'],
+            'fourth_name'     => ['nullable', 'string', 'max:50'],
+            'exclude_student' => ['nullable', 'integer'],
+        ]);
+
+        $second  = trim($data['second_name']);
+        $third   = trim($data['third_name']);
+        $fourth  = trim($data['fourth_name'] ?? '');
+        $exclude = $data['exclude_student'] ?? null;
+
+        $same = fn ($a, $b) => mb_strtolower(trim((string) $a)) === mb_strtolower(trim((string) $b));
+        $found = [];
+
+        // 1) ولي أمر اسمه الأول والتاني = الاسم التاني والتالت للطالب (يعني أبوه)
+        $byName = Guardian::with('user')->withCount('students')
+            ->whereHas('user', fn ($u) => $u->where('first_name', $second)->where('second_name', $third))
+            ->when($exclude, fn ($q, $id) => $q->whereDoesntHave('students', fn ($s) => $s->whereKey($id)))
+            ->limit(30)->get();
+
+        foreach ($byName as $g) {
+            $full = $fourth !== '' && $same($g->user->third_name, $fourth);
+            $found[$g->id] = [
+                'guardian'     => $g,
+                'score'        => $full ? 4 : 3,
+                'reason'       => $full ? "Full name matches the student's father" : "Name matches the student's father",
+                'relationship' => 'father',
+            ];
+        }
+
+        // 2) أولياء أمور إخوته (طلاب بنفس اسم الأب والجد)
+        $siblings = fn ($s) => $s->whereHas('user', fn ($u) => $u->where('second_name', $second)->where('third_name', $third));
+
+        $bySiblings = Guardian::with(['user', 'students' => $siblings])->withCount('students')
+            ->whereHas('students', $siblings)
+            ->when($exclude, fn ($q, $id) => $q->whereDoesntHave('students', fn ($s) => $s->whereKey($id)))
+            ->limit(30)->get();
+
+        foreach ($bySiblings as $g) {
+            $already = $found[$g->id] ?? null;
+            $found[$g->id] = [
+                'guardian'     => $g,
+                'score'        => ($already['score'] ?? 0) + 5,
+                'reason'       => $already ? 'Name match, and linked to a sibling' : 'Linked to a sibling',
+                'relationship' => $g->students->first()?->pivot->relationship ?? ($already['relationship'] ?? null),
+            ];
+        }
+
+        $items = collect($found)->sortByDesc('score')->take(6)
+            ->map(fn ($f) => $this->guardianItem($f['guardian'], $f['reason'], $f['relationship']))
+            ->values();
+
+        return response()->json(['data' => $items]);
+    }
+
+    /** اقتراح طلاب لولي أمر: الطلاب اللي اسم الأب والجد عندهم = اسمه الأول والتاني */
+    public function suggestStudents(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'first_name'       => ['required', 'string', 'max:50'],
+            'second_name'      => ['required', 'string', 'max:50'],
+            'third_name'       => ['nullable', 'string', 'max:50'],
+            'exclude_guardian' => ['nullable', 'integer'],
+        ]);
+
+        $first   = trim($data['first_name']);
+        $second  = trim($data['second_name']);
+        $third   = trim($data['third_name'] ?? '');
+        $exclude = $data['exclude_guardian'] ?? null;
+
+        $same = fn ($a, $b) => mb_strtolower(trim((string) $a)) === mb_strtolower(trim((string) $b));
+
+        $students = Student::with('user')->withCount('guardians')
+            ->whereHas('user', fn ($u) => $u->where('second_name', $first)->where('third_name', $second))
+            ->when($exclude, fn ($q, $id) => $q->whereDoesntHave('guardians', fn ($g) => $g->whereKey($id)))
+            ->limit(30)->get();
+
+        foreach ($students as $s) {
+            $s->score = ($third !== '' && $same($s->user->fourth_name, $third)) ? 2 : 1;
+        }
+
+        $items = $students
+            ->sortBy([['score', 'desc'], ['guardians_count', 'asc']])
+            ->take(8)
+            ->map(function (Student $s) {
+                $full = $s->guardians_count >= Student::MAX_GUARDIANS;
+
+                return [
+                    'id'              => $s->id,
+                    'name'            => $s->user->full_name,
+                    'subtitle'        => $s->student_code . ' · ' . $s->user->email,
+                    'meta'            => $s->guardians_count . '/' . Student::MAX_GUARDIANS . ' parents',
+                    'disabled'        => $full,
+                    'disabled_reason' => $full ? 'Full' : null,
+                    'reason'          => $s->score === 2 ? "Full name matches this parent's line" : "Name matches this parent's line",
+                ];
+            })
+            ->values();
+
+        return response()->json(['data' => $items]);
+    }
+
+    private function guardianItem(Guardian $g, ?string $reason = null, ?string $relationship = null): array
+    {
+        return [
+            'id'                     => $g->id,
+            'name'                   => $g->user->full_name,
+            'subtitle'               => collect([$g->user->email, $g->phone])->filter()->implode(' · '),
+            'meta'                   => $g->students_count . ' students',
+            'disabled'               => false,
+            'disabled_reason'        => null,
+            'reason'                 => $reason,
+            'suggested_relationship' => $relationship,
+        ];
+    }
 }
