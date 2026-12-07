@@ -6,6 +6,7 @@
     'suggestUrl' => null,
     'suggestParams' => [],
     'watchNames' => false,
+    'taken' => [],
 ])
 @php
     // لو الفورم رجعت بخطأ، بنرجّع الاختيارات اللي كانت مختارة
@@ -20,6 +21,7 @@
         suggestUrl: @js($suggestUrl),
         suggestParams: @js($suggestParams),
         watchNames: @js($watchNames),
+        taken: @js($taken),
      })"
      @click.outside="open = false"
      class="space-y-3">
@@ -42,8 +44,8 @@
                         Relationship
                         <select :name="'relationships[' + g.id + ']'" x-model="g.relationship"
                                 class="rounded-lg border-gray-300 py-1 text-xs focus:border-indigo-500 focus:ring-indigo-500">
-                            <option value="father">Father</option>
-                            <option value="mother">Mother</option>
+                            <option value="father" :disabled="isTaken('father', g.id)">Father</option>
+                            <option value="mother" :disabled="isTaken('mother', g.id)">Mother</option>
                             <option value="guardian">Guardian</option>
                         </select>
                     </label>
@@ -143,6 +145,11 @@
 
             get full() { return this.selected.length >= cfg.max; },
             isSelected(id) { return this.selected.some(s => s.id === id); },
+            isTaken(rel, exceptId = null) {
+                if (rel === 'guardian') return false;
+                return (cfg.taken || []).includes(rel)
+                    || this.selected.some(o => o.id !== exceptId && o.relationship === rel);
+            },
             get visibleSuggestions() { return this.suggestions.filter(s => !this.isSelected(s.id)); },
 
             init() {
@@ -203,8 +210,10 @@
 
             add(item) {
                 if (this.full || item.disabled || this.isSelected(item.id)) return;
-                // لو الاقتراح فيه علاقة مقترحة (أب/أم) بنختارها تلقائي
-                this.selected.push({ ...item, relationship: item.suggested_relationship || 'guardian' });
+                // لو الاقتراح فيه علاقة مقترحة (أب/أم) بنختارها تلقائي، إلا لو العلاقة دي محجوزة
+                let rel = item.suggested_relationship || 'guardian';
+                if (this.isTaken(rel)) rel = 'guardian';
+                this.selected.push({ ...item, relationship: rel });
                 if (this.primaryId === null) this.primaryId = item.id; // أول واحد = الأساسي
                 this.q = ''; this.results = []; this.open = false;
             },

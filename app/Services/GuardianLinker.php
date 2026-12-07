@@ -11,6 +11,8 @@ class GuardianLinker
 {
     public function link(Student $student, Guardian $guardian, bool $primary = false, ?string $relationship = null): void
     {
+        $relationship = $relationship ?? 'guardian';
+
         DB::transaction(function () use ($student, $guardian, $primary, $relationship) {
             $this->lock($student);
 
@@ -23,6 +25,18 @@ class GuardianLinker
                 $this->fail('guardians', 'A student can have at most ' . Student::MAX_GUARDIANS . ' parents.');
             }
 
+            // أب واحد وأم واحدة بس لكل طالب (الوصي ممكن يتكرر)
+            if ($relationship !== 'guardian') {
+                $taken = DB::table('parent_student')
+                    ->where('student_id', $student->id)
+                    ->where('relationship', $relationship)
+                    ->exists();
+
+                if ($taken) {
+                    $this->fail('guardians', "This student already has a {$relationship}.");
+                }
+            }
+
             // أول ولي أمر بيبقى الأساسي تلقائي
             $makePrimary = $primary || $current->isEmpty();
             if ($makePrimary) {
@@ -33,7 +47,7 @@ class GuardianLinker
                 'parent_id'    => $guardian->id,
                 'student_id'   => $student->id,
                 'is_primary'   => $makePrimary,
-                'relationship' => $relationship ?? 'guardian',
+                'relationship' => $relationship,
                 'created_at'   => now(),
                 'updated_at'   => now(),
             ]);
