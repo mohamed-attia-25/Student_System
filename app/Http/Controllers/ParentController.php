@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use App\Support\EgyptianNationalId;
+use Illuminate\Validation\ValidationException;
 
 class ParentController extends Controller
 {
@@ -173,6 +174,14 @@ class ParentController extends Controller
         ]);
 
         $derived = $this->derive($valid);
+
+        // مينفعش النوع الجديد يتعارض مع علاقة موجودة (أب/أم)
+        $conflicting = $derived['gender'] === 'male' ? 'mother' : 'father';
+        if ($parent->students()->wherePivot('relationship', $conflicting)->exists()) {
+            throw ValidationException::withMessages([
+                'national_id' => "This parent is linked to a student as a {$conflicting}. Unlink them first to change the gender.",
+            ]);
+        }
 
         DB::transaction(function () use ($valid, $derived, $parent, $user) {
             $userData = [

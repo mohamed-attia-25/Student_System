@@ -35,6 +35,7 @@ class GuardianLinkController extends Controller
         return response()->json(['data' => $guardians->map(fn (Guardian $g) => [
             'id'              => $g->id,
             'name'            => $g->user->full_name,
+            'gender'          => $g->gender,
             'subtitle'        => collect([$g->user->email, $g->phone])->filter()->implode(' · '),
             'meta'            => $g->students_count . ' students',
             'disabled'        => false,
@@ -258,6 +259,7 @@ class GuardianLinkController extends Controller
         return [
             'id'                     => $g->id,
             'name'                   => $g->user->full_name,
+            'gender'                 => $g->gender,
             'subtitle'               => collect([$g->user->email, $g->phone])->filter()->implode(' · '),
             'meta'                   => $g->students_count . ' students',
             'disabled'               => false,

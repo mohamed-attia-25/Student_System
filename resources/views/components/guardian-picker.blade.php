@@ -44,8 +44,8 @@
                         Relationship
                         <select :name="'relationships[' + g.id + ']'" x-model="g.relationship"
                                 class="rounded-lg border-gray-300 py-1 text-xs focus:border-indigo-500 focus:ring-indigo-500">
-                            <option value="father" :disabled="isTaken('father', g.id)">Father</option>
-                            <option value="mother" :disabled="isTaken('mother', g.id)">Mother</option>
+                            <option value="father" :disabled="isTaken('father', g.id) || !fits('father', g.gender)">Father</option>
+                            <option value="mother" :disabled="isTaken('mother', g.id) || !fits('mother', g.gender)">Mother</option>
                             <option value="guardian" :disabled="isTaken('guardian', g.id)">Guardian</option>
                         </select>
                     </label>
@@ -145,6 +145,13 @@
 
             get full() { return this.selected.length >= cfg.max; },
             isSelected(id) { return this.selected.some(s => s.id === id); },
+            // الذكر أب أو وصي، والأنثى أم أو وصي (لو النوع مجهول مفيش قيد)
+            fits(rel, gender) {
+                if (!gender) return true;
+                if (rel === 'father') return gender === 'male';
+                if (rel === 'mother') return gender === 'female';
+                return true;
+            },
             isTaken(rel, exceptId = null) {
                 // العلاقات الموجودة فعلًا + المختارة دلوقتي (ما عدا الكارت الحالي)
                 const others = [
@@ -219,8 +226,8 @@
                 if (this.full || item.disabled || this.isSelected(item.id)) return;
                 // لو الاقتراح فيه علاقة مقترحة (أب/أم) بنختارها تلقائي، إلا لو العلاقة دي محجوزة
                 let rel = item.suggested_relationship || 'guardian';
-                if (this.isTaken(rel)) {
-                    rel = ['mother', 'father', 'guardian'].find(r => !this.isTaken(r)) || 'guardian';
+                if (this.isTaken(rel) || !this.fits(rel, item.gender)) {
+                    rel = ['father', 'mother', 'guardian'].find(r => !this.isTaken(r) && this.fits(r, item.gender)) || 'guardian';
                 }
                 this.selected.push({ ...item, relationship: rel });
                 if (this.primaryId === null) this.primaryId = item.id; // أول واحد = الأساسي

@@ -30,6 +30,14 @@ class GuardianLinker
             //  - الوصي ما يتجمعش مع الأب أو الأم
             $relations = DB::table('parent_student')->where('student_id', $student->id)->pluck('relationship');
 
+            // قاعدة النوع: الذكر أب أو وصي بس، والأنثى أم أو وصي بس
+            if ($guardian->gender === 'male' && $relationship === 'mother') {
+                $this->fail('guardians', 'A male parent cannot be linked as a mother.');
+            }
+            if ($guardian->gender === 'female' && $relationship === 'father') {
+                $this->fail('guardians', 'A female parent cannot be linked as a father.');
+            }
+
             if ($relationship === 'guardian') {
                 if ($relations->contains('father') || $relations->contains('mother')) {
                     $this->fail('guardians', 'A student who has a father or a mother cannot have a guardian.');
