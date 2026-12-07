@@ -24,6 +24,12 @@ class Guardian extends Model
             ->withTimestamps();
     }
 
+    // اسم المحافظة من الكود: $guardian->birth_governorate_name
+    public function getBirthGovernorateNameAttribute(): ?string
+    {
+        return \App\Support\EgyptianNationalId::GOVERNORATES[$this->birth_governorate] ?? null;
+    }
+
         /**
      * حساب ولي الأمر شغال لو أي واحد من أبنائه حسابه شغال.
      * لو كل أبنائه متقفلين يتقفل. ولو ملوش أبناء نسيبه زي ما هو.
