@@ -91,7 +91,7 @@
                                    maxlength="14" inputmode="numeric" autocomplete="off"
                                    placeholder="14 digits" class="{{ $input }}">
                             <p class="mt-1.5 text-xs text-green-600" x-show="parsed && !tooYoung" x-cloak>
-                                ✓ Birth date, gender and governorate are taken from the national ID.
+                                ✓ Birth date, gender and governorate are taken from the national ID and can't be changed.
                             </p>
                             <p class="mt-1.5 text-xs text-amber-600" x-show="nid.length === 14 && !parsed" x-cloak>
                                 This national ID doesn't look valid.
@@ -102,22 +102,20 @@
                             @error('national_id') <p class="{{ $err }}">{{ $message }}</p> @enderror
                         </div>
 
+                        <!-- محسوبين من الرقم القومي: للعرض بس ومينفعش يتعدّلوا -->
                         <div>
-                            <label for="birth_date" class="{{ $label }}">Date of Birth <span class="text-red-500">*</span></label>
-                            <input type="date" id="birth_date" name="birth_date" x-model="birth" :readonly="!!parsed" required
-                                   max="{{ now()->subYears(18)->format('Y-m-d') }}" class="{{ $input }}">
-                            @error('birth_date') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                            <label class="{{ $label }}">Date of Birth</label>
+                            <input type="text" readonly tabindex="-1"
+                                   :value="parsed ? parsed.birthText : ''"
+                                   placeholder="Filled from the national ID" class="{{ $input }}">
+                            <input type="hidden" name="birth_date" :value="parsed ? parsed.birth : ''">
                         </div>
                         <div>
-                            <label for="gender" class="{{ $label }}">Gender <span class="text-red-500">*</span></label>
-                            <select id="gender" name="gender" x-model="gender" required class="{{ $input }}"
-                                    :class="parsed ? 'pointer-events-none bg-gray-50 text-gray-500' : ''"
-                                    :tabindex="parsed ? -1 : 0">
-                                <option value="">—</option>
-                                <option value="male">Male</option>
-                                <option value="female">Female</option>
-                            </select>
-                            @error('gender') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                            <label class="{{ $label }}">Gender</label>
+                            <input type="text" readonly tabindex="-1"
+                                   :value="parsed ? (parsed.gender === 'male' ? 'Male' : 'Female') : ''"
+                                   placeholder="Filled from the national ID" class="{{ $input }}">
+                            <input type="hidden" name="gender" :value="parsed ? parsed.gender : ''">
                         </div>
                         <div>
                             <label class="{{ $label }}">Birth Governorate</label>
@@ -245,6 +243,7 @@
                 const pad = (n) => String(n).padStart(2, '0');
                 return {
                     birth: year + '-' + pad(month) + '-' + pad(day),
+                    birthText: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
                     gender: parseInt(id[12], 10) % 2 === 1 ? 'male' : 'female',
                     gov: gov,
                     date: d,

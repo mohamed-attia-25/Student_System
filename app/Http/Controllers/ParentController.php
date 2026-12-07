@@ -66,8 +66,8 @@ class ParentController extends Controller
 
             // بيانات ولي الأمر (الأربعة إجباريين)
             'national_id' => ['required', 'digits:14', 'unique:parents,national_id', $this->nationalIdRule(), $this->adultRule()],
-            'birth_date'  => ['required', 'date', 'before_or_equal:' . now()->subYears(18)->toDateString()],
-            'gender'      => ['required', Rule::in(['male', 'female'])],
+            'birth_date'  => ['nullable', 'date'],
+            'gender'      => ['nullable', Rule::in(['male', 'female'])],
             'phone'       => ['required', 'string', 'max:20'],
             'occupation'  => ['nullable', 'string', 'max:100'],
             'address'     => ['nullable', 'string', 'max:500'],
@@ -160,8 +160,8 @@ class ParentController extends Controller
 
             // بيانات ولي الأمر (الأربعة إجباريين)
             'national_id' => ['required', 'digits:14', Rule::unique('parents', 'national_id')->ignore($parent->id), $this->nationalIdRule(), $this->adultRule()],
-            'birth_date'  => ['required', 'date', 'before_or_equal:' . now()->subYears(18)->toDateString()],
-            'gender'      => ['required', Rule::in(['male', 'female'])],
+            'birth_date'  => ['nullable', 'date'],
+            'gender'      => ['nullable', Rule::in(['male', 'female'])],
             'phone'       => ['required', 'string', 'max:20'],
             'occupation'  => ['nullable', 'string', 'max:100'],
             'address'     => ['nullable', 'string', 'max:500'],
@@ -233,15 +233,15 @@ class ParentController extends Controller
 
      // ---------- helpers ----------
 
-    // التاريخ والنوع والمحافظة بيتحسبوا من الرقم القومي (السيرفر مش الفورم)
+    // التاريخ والنوع والمحافظة بيتحسبوا من الرقم القومي بس (السيرفر مش الفورم)
     private function derive(array $valid): array
     {
-        $parsed = EgyptianNationalId::parse($valid['national_id'] ?? null);
+        $parsed = EgyptianNationalId::parse($valid['national_id']);
 
         return [
-            'birth_date'  => $parsed['birth_date'] ?? ($valid['birth_date'] ?? null),
-            'gender'      => $parsed['gender'] ?? ($valid['gender'] ?? null),
-            'governorate' => $parsed['governorate_code'] ?? null,
+            'birth_date'  => $parsed['birth_date'],
+            'gender'      => $parsed['gender'],
+            'governorate' => $parsed['governorate_code'],
         ];
     }
 
