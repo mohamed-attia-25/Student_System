@@ -46,7 +46,7 @@
                                 class="rounded-lg border-gray-300 py-1 text-xs focus:border-indigo-500 focus:ring-indigo-500">
                             <option value="father" :disabled="isTaken('father', g.id)">Father</option>
                             <option value="mother" :disabled="isTaken('mother', g.id)">Mother</option>
-                            <option value="guardian">Guardian</option>
+                            <option value="guardian" :disabled="isTaken('guardian', g.id)">Guardian</option>
                         </select>
                     </label>
 
@@ -146,9 +146,16 @@
             get full() { return this.selected.length >= cfg.max; },
             isSelected(id) { return this.selected.some(s => s.id === id); },
             isTaken(rel, exceptId = null) {
-                if (rel === 'guardian') return false;
-                return (cfg.taken || []).includes(rel)
-                    || this.selected.some(o => o.id !== exceptId && o.relationship === rel);
+                // العلاقات الموجودة فعلًا + المختارة دلوقتي (ما عدا الكارت الحالي)
+                const others = [
+                    ...(cfg.taken || []),
+                    ...this.selected.filter(o => o.id !== exceptId).map(o => o.relationship),
+                ];
+
+                if (rel === 'guardian') {
+                    return others.includes('father') || others.includes('mother');
+                }
+                return others.includes(rel) || others.includes('guardian');
             },
             get visibleSuggestions() { return this.suggestions.filter(s => !this.isSelected(s.id)); },
 
@@ -212,7 +219,9 @@
                 if (this.full || item.disabled || this.isSelected(item.id)) return;
                 // لو الاقتراح فيه علاقة مقترحة (أب/أم) بنختارها تلقائي، إلا لو العلاقة دي محجوزة
                 let rel = item.suggested_relationship || 'guardian';
-                if (this.isTaken(rel)) rel = 'guardian';
+                if (this.isTaken(rel)) {
+                    rel = ['mother', 'father', 'guardian'].find(r => !this.isTaken(r)) || 'guardian';
+                }
                 this.selected.push({ ...item, relationship: rel });
                 if (this.primaryId === null) this.primaryId = item.id; // أول واحد = الأساسي
                 this.q = ''; this.results = []; this.open = false;

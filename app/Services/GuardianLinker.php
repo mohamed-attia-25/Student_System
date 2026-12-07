@@ -25,14 +25,20 @@ class GuardianLinker
                 $this->fail('guardians', 'A student can have at most ' . Student::MAX_GUARDIANS . ' parents.');
             }
 
-            // أب واحد وأم واحدة بس لكل طالب (الوصي ممكن يتكرر)
-            if ($relationship !== 'guardian') {
-                $taken = DB::table('parent_student')
-                    ->where('student_id', $student->id)
-                    ->where('relationship', $relationship)
-                    ->exists();
+            // قواعد العلاقات:
+            //  - أب واحد وأم واحدة بس
+            //  - الوصي ما يتجمعش مع الأب أو الأم
+            $relations = DB::table('parent_student')->where('student_id', $student->id)->pluck('relationship');
 
-                if ($taken) {
+            if ($relationship === 'guardian') {
+                if ($relations->contains('father') || $relations->contains('mother')) {
+                    $this->fail('guardians', 'A student who has a father or a mother cannot have a guardian.');
+                }
+            } else {
+                if ($relations->contains('guardian')) {
+                    $this->fail('guardians', 'A student who has a guardian cannot have a father or a mother.');
+                }
+                if ($relations->contains($relationship)) {
                     $this->fail('guardians', "This student already has a {$relationship}.");
                 }
             }
