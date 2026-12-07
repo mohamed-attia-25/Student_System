@@ -29,7 +29,14 @@
                 </div>
             @endif
 
-            <form action="{{ route('parents.store') }}" method="POST" class="space-y-6">
+                        <form action="{{ route('parents.store') }}" method="POST" class="space-y-6"
+                  x-data="parentForm({
+                      govs: @js(\App\Support\EgyptianNationalId::GOVERNORATES),
+                      nid: @js((string) old('national_id', '')),
+                      birth: @js((string) old('birth_date', '')),
+                      gender: @js((string) old('gender', '')),
+                  })"
+                  x-effect="fillFromId()">
                 @csrf
 
                 <!-- Personal info -->
@@ -72,24 +79,50 @@
                             <input type="text" id="name" name="name" value="{{ old('name') }}" placeholder="Defaults to the first name" class="{{ $input }}">
                             @error('name') <p class="{{ $err }}">{{ $message }}</p> @enderror
                         </div>
+                        <!-- National ID: بيملّي التاريخ والنوع والمحافظة -->
+                        <div class="sm:col-span-2">
+                            <label for="national_id" class="{{ $label }}">National ID <span class="text-red-500">*</span></label>
+                            <input type="text" id="national_id" name="national_id" x-model="nid" required
+                                   @input="nid = nid.replace(/\D/g, '')"
+                                   maxlength="14" inputmode="numeric" autocomplete="off"
+                                   placeholder="14 digits" class="{{ $input }}">
+                            <p class="mt-1.5 text-xs text-green-600" x-show="parsed && !tooYoung" x-cloak>
+                                ✓ Birth date, gender and governorate were filled from the national ID.
+                            </p>
+                            <p class="mt-1.5 text-xs text-amber-600" x-show="nid.length === 14 && !parsed" x-cloak>
+                                This national ID doesn't look valid.
+                            </p>
+                            <p class="mt-1.5 text-xs text-red-600" x-show="tooYoung" x-cloak>
+                                The parent must be at least 18 years old.
+                            </p>
+                            @error('national_id') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                        </div>
+
                         <div>
-                            <label for="birth_date" class="{{ $label }}">Date of Birth {!! $opt !!}</label>
-                            <input type="date" id="birth_date" name="birth_date" value="{{ old('birth_date') }}"
-                                   max="{{ now()->subDay()->format('Y-m-d') }}" class="{{ $input }}">
+                            <label for="birth_date" class="{{ $label }}">Date of Birth <span class="text-red-500">*</span></label>
+                            <input type="date" id="birth_date" name="birth_date" x-model="birth" :readonly="!!parsed" required
+                                    max="{{ now()->subYears(18)->format('Y-m-d') }}" class="{{ $input }}">
                             @error('birth_date') <p class="{{ $err }}">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label for="gender" class="{{ $label }}">Gender {!! $opt !!}</label>
-                            <select id="gender" name="gender" class="{{ $input }}">
+                            <label for="gender" class="{{ $label }}">Gender <span class="text-red-500">*</span></label>
+                            <select id="gender" name="gender" x-model="gender" required class="{{ $input }}"
+                                    :class="parsed ? 'pointer-events-none bg-gray-50 text-gray-500' : ''"
+                                    :tabindex="parsed ? -1 : 0">
                                 <option value="">—</option>
-                                <option value="male" @selected(old('gender') === 'male')>Male</option>
-                                <option value="female" @selected(old('gender') === 'female')>Female</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
                             </select>
                             @error('gender') <p class="{{ $err }}">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label for="phone" class="{{ $label }}">Phone {!! $opt !!}</label>
-                            <input type="text" id="phone" name="phone" value="{{ old('phone') }}" class="{{ $input }}">
+                            <label class="{{ $label }}">Birth Governorate</label>
+                            <input type="text" readonly tabindex="-1" :value="parsed ? parsed.gov : ''"
+                                   placeholder="Filled from the national ID" class="{{ $input }}">
+                        </div>
+                        <div>
+                            <label for="phone" class="{{ $label }}">Phone <span class="text-red-500">*</span></label>
+                            <input type="text" id="phone" name="phone" value="{{ old('phone') }}" required class="{{ $input }}">
                             @error('phone') <p class="{{ $err }}">{{ $message }}</p> @enderror
                         </div>
                         <div>
@@ -194,4 +227,51 @@
 
         </div>
     </div>
+
+        <script>
+        // بيفك الرقم القومي في المتصفح عشان يملّي الحقول، والسيرفر بيعيد الحساب وقت الحفظ
+        window.parentForm = (cfg) => ({
+            govs: cfg.govs,
+            nid: cfg.nid,
+            birth: cfg.birth,
+            gender: cfg.gender,
+
+            get parsed() {
+                const id = this.nid;
+                if (!/^[23]\d{13}$/.test(id)) return null;
+
+                const year  = (id[0] === '2' ? 1900 : 2000) + parseInt(id.substr(1, 2), 10);
+                const month = parseInt(id.substr(3, 2), 10);
+                const day   = parseInt(id.substr(5, 2), 10);
+
+                const d = new Date(year, month - 1, day);
+                if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day || d > new Date()) return null;
+
+                const gov = this.govs[id.substr(7, 2)];
+                if (!gov) return null;
+
+                const pad = (n) => String(n).padStart(2, '0');
+                return {
+                    birth: year + '-' + pad(month) + '-' + pad(day),
+                    gender: parseInt(id[12], 10) % 2 === 1 ? 'male' : 'female',
+                    gov: gov,
+                    date: d,
+                };
+            },
+
+            get tooYoung() {
+                const p = this.parsed;
+                if (!p) return false;
+                const cutoff = new Date();
+                cutoff.setHours(0, 0, 0, 0);
+                cutoff.setFullYear(cutoff.getFullYear() - 18);
+                return p.date > cutoff;
+            },
+
+            fillFromId() {
+                const p = this.parsed;
+                if (p) { this.birth = p.birth; this.gender = p.gender; }
+            },
+        });
+    </script>
 </x-app-layout>

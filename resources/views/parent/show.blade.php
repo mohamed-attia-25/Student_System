@@ -11,8 +11,10 @@
     $personal = [
         'Full name'     => $u->full_name,
         'Email'         => $u->email,
+        'National ID'   => $guardian->national_id,
         'Date of birth' => $u->birth_date?->format('d M Y'),
         'Gender'        => $guardian->gender ? ucfirst($guardian->gender) : null,
+        'Birth governorate' => $guardian->birth_governorate_name,
         'Phone'         => $guardian->phone,
         'Occupation'    => $guardian->occupation,
         'Address'       => $guardian->address,
